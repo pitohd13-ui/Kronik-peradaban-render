@@ -1,0 +1,55 @@
+name: Render Full-Vector Documentary
+
+on:
+  workflow_dispatch:
+    inputs:
+      render_mode:
+        description: "Mode Render (ALL = render semua, PREVIEW = 4 kalimat, BATCH = per kloter)"
+        required: true
+        default: "ALL"
+        type: choice
+        options:
+          - ALL
+          - PREVIEW
+          - BATCH
+      batch_number:
+        description: "Nomor Kloter (khusus jika pilih BATCH: 1, 2, 3, dst)"
+        required: false
+        default: "1"
+        type: string
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Cairo & FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2-dev pkg-config python3-dev ffmpeg
+
+      - name: Install Python Libraries
+        run: |
+          pip install cairosvg edge-tts
+
+      - name: Render Video
+        env:
+          RENDER_MODE: ${{ github.event.inputs.render_mode }}
+          BATCH_NUMBER: ${{ github.event.inputs.batch_number }}
+        run: |
+          python main_render.py
+
+      - name: Upload MP4 Result
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentary-${{ github.event.inputs.render_mode }}-b${{ github.event.inputs.batch_number }}
+          path: output/*.mp4
+          retention-days: 7
